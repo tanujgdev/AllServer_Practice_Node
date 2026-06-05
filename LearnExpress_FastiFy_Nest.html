@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>Node.js Backend Frameworks Guide</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 0 auto; padding: 40px 20px; bg-color: #fafafa; }
+        h1 { color: #1e293b; border-bottom: 3px solid #3b82f6; padding-bottom: 10px; text-align: center; }
+        h2 { color: #2563eb; margin-top: 30px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+        h3 { color: #0f172a; }
+        code { background-color: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', Courier, monospace; font-size: 0.9em; color: #ef4444; }
+        pre { background-color: #1e293b; color: #f8fafc; padding: 15px; border-radius: 8px; overflow-x: auto; font-family: 'Courier New', Courier, monospace; font-size: 0.9em; }
+        .note { background-color: #fef3c7; border-left: 4px solid #d97706; padding: 12px; margin: 20px 0; border-radius: 0 4px 4px 0; }
+        .success { background-color: #dcfce7; border-left: 4px solid #16a34a; padding: 12px; margin: 20px 0; border-radius: 0 4px 4px 0; }
+        @media print {
+            body { background: white; padding: 0; }
+            pre { white-space: pre-wrap; word-wrap: break-word; }
+            .page-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🚀 Node.js Backend Evolution Guide</h1>
+    <p style="text-align: center; font-style: italic; color: #64748b;">Express, Fastify এবং NestJS সেটআপের সম্পূর্ণ হ্যান্ডবুক</p>
+
+    <div class="note">
+        <strong>💡 উইন্ডোজ সিকিউরিটি এরর ফিক্স:</strong> যদি টার্মিনালে <code>Execution Policy</code> এরর আসে, তবে অ্যাডমিনিস্ট্রেটর হিসেবে PowerShell ওপেন করে এই কমান্ডটি রান করুন: <br>
+        <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code>
+    </div>
+
+    <!-- PROCESS 1: EXPRESS -->
+    <h2>১. এক্সপ্রেস (Express.js) সেটআপ ও কাস্টম মিডলওয়্যার</h2>
+    <p>সবচেয়ে জনপ্রিয় এবং বিগিনার-ফ্রেন্ডলি ফ্রেমওয়ার্ক। নিচে কাস্টম মিডলওয়্যার, CORS হ্যান্ডলিং এবং সঠিক নিয়মে স্ট্যাটাস কোড লগিংয়ের কোড দেওয়া হলো:</p>
+    
+    <h3>ধাপ ১: ইনস্টলেশন কমান্ড</h3>
+    <pre>mkdir my-express-app
+cd my-express-app
+npm init -y
+npm install express</pre>
+
+    <h3>ধাপ ২: কোড ফাইল (script.js)</h3>
+    <pre>const express = require('express');
+const app = express();
+const port = 4000;
+
+// কাস্টম মিডলওয়্যার (CORS এবং রেসপন্স লগিং)
+app.use(function (req, res, next) {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
+  
+  // রেসপন্স পুরোপুরি কমপ্লিট হওয়ার পর স্ট্যাটাস কোড লগ হবে
+  res.on('finish', () => {
+    console.log(`Middleware executed: ${req.url} ${req.method}`);
+    console.log(`Response statusCode: ${res.statusCode}`); 
+  });
+
+  next();
+});
+
+// রাউট সমূহ
+app.get('/', (req, res) => res.send('Hello World!'));
+app.get('/profile', (req, res) => res.send('Hello Profile!'));
+app.get('/contact', (req, res) => res.send('Hello Contact!'));
+
+app.listen(port, () => {
+  console.log(`Express app listening on port ${port}`);
+});</pre>
+
+    <div class="page-break"></div>
+
+    <!-- PROCESS 2: FASTIFY -->
+    <h2>২. ফাস্টাইফাই (Fastify) হাই-পারফরম্যান্স সেটআপ</h2>
+    <p>এক্সপ্রেসের চেয়ে ২ গুণ পর্যন্ত দ্রুত এবং মেমোরি সাশ্রয়ী। এটি ডিফল্টভাবেই আধুনিক <code>async/await</code> এবং বিল্ট-ইন স্ট্রাকচার্ড লগার সাপোর্ট করে।</p>
+
+    <h3>ধাপ ১: ইনস্টলেশন কমান্ড</h3>
+    <pre>npm install fastify</pre>
+
+    <h3>ধাপ ২: কোড ফাইল (script.js)</h3>
+    <pre>const fastify = require('fastify')({ logger: true });
+const port = 4000;
+
+// Fastify Hooks (মিডলওয়্যারের বিকল্প)
+fastify.addHook('onSend', async (request, reply, payload) => {
+  reply.header('Access-Control-Allow-Origin', '*');
+  reply.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  return payload;
+});
+
+// রেসপন্স শেষ হওয়ার পর কাস্টম লগ
+fastify.addHook('onResponse', async (request, reply) => {
+  fastify.log.info(`Route: ${request.url} | Method: ${request.method} | Status: ${reply.statusCode}`);
+});
+
+// রাউট সমূহ (সরাসরি রিটার্ন করা যায়)
+fastify.get('/', async () => 'Hello World!');
+fastify.get('/profile', async () => 'Hello Profile!');
+fastify.get('/contact', async () => 'Hello Contact!');
+
+const start = async () => {
+  try {
+    await fastify.listen({ port: port, host: '0.0.0.0' });
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
+};
+start();</pre>
+
+    <div class="success">
+        <strong>🔄 Nodemon দিয়ে রান করার নিয়ম:</strong> প্রজেক্টে <code>npm install --save-dev nodemon</code> দিয়ে ইনস্টল করে <code>package.json</code> এর scripts এ যোগ করুন: <code>"dev": "nodemon script.js"</code>। তারপর রান করুন: <code>npm run dev</code>।
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- PROCESS 3: NESTJS + FASTIFY -->
+    <h2>৩. নেস্ট-জেএস (NestJS + Fastify) ইন্ডাস্ট্রি-গ্রেড আর্কিটেকচার</h2>
+    <p>বড় কোম্পানির এন্টারপ্রাইজ অ্যাপ্লিকেশনের জন্য সেরা চয়েস। এটি টাইপস্ক্রিপ্ট ও কঠোর আর্কিটেকচার মেইনটেইন করে এবং আন্ডার-দ্য-হুড Fastify ব্যবহার করে সর্বোচ্চ স্পিড দেয়।</p>
+
+    <h3>ধাপ ১: ইনস্টলেশন ও প্রজেক্ট জেনারেশন</h3>
+    <pre>npm install -g @nestjs/cli
+nest new my-nest-app
+cd my-nest-app
+npm i --save @nestjs/platform-fastify</pre>
+
+    <h3>ধাপ ২: মেইন এন্ট্রি ফাইল সংশোধন (src/main.ts)</h3>
+    <p>এক্সপ্রেস ইঞ্জিন সরিয়ে ফাস্টাইফাই ইঞ্জিন এবং CORS এক লাইনে যুক্ত করার কোড:</p>
+    <pre>import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  // এক্সপ্রেস বদলে Fastify অ্যাডাপ্টার যুক্ত করা হলো
+  const app = await NestFactory.create&lt;NestFastifyApplication&gt;(
+    AppModule,
+    new FastifyAdapter()
+  );
+
+  // গ্লোবাল CORS অন করা হলো
+  app.enableCors();
+
+  await app.listen(4000, '0.0.0.0');
+  console.log(`NestJS server running on: http://localhost:4000`);
+}
+bootstrap();</pre>
+
+    <h3>ধাপ ৩: রান করার কমান্ড</h3>
+    <p>NestJS-এ অটোমেটিক রিলোপ বা ওয়াচ মোড বিল্ট-ইন থাকে, নোডমনের প্রয়োজন নেই:</p>
+    <pre>npm run start:dev</pre>
+
+    <h2 style="margin-top:40px;">⌨️ VS Code টার্মিনাল শর্টকাট রেফারেন্স</h2>
+    <ul>
+        <li><strong>টার্মিনাল ওপেন/হাইড:</strong> <code>Ctrl + `</code> (ব্যাকটিক)</li>
+        <li><strong>নতুন টার্মিনাল উইন্ডো:</strong> <code>Ctrl + Shift + `</code></li>
+        <li><strong>টার্মিনাল পাশাপাশি স্প্লিট (Split):</strong> <code>Ctrl + Shift + 5</code></li>
+    </ul>
+
+</body>
+</html>
